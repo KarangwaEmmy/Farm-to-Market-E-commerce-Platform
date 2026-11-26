@@ -198,7 +198,7 @@ erDiagram
     INVENTORY {
         bigint id PK
         uuid public_id
-        bigint listing_id FK_UK
+        bigint listing_id FK, UK
         numeric quantity_on_hand
         numeric quantity_reserved
         numeric low_stock_threshold
@@ -297,7 +297,7 @@ erDiagram
         bigint id PK
         uuid public_id
         varchar tracking_number UK
-        bigint supplier_order_id FK_UK
+        bigint supplier_order_id FK, UK
         varchar logistics_provider
         varchar status
         timestamptz estimated_delivery

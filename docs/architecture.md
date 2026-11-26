@@ -232,11 +232,7 @@ stateDiagram-v2
     PREPARING --> REJECTED: reject
     DELIVERED --> [*]
     REJECTED --> [*]
-    note right of DELIVERED
-      reservations CONFIRMED
-      soldQuantity increased
-      shipment DELIVERED
-    end
+    note right of DELIVERED : Reservations confirmed · sold quantity increased · shipment delivered
 ```
 
 The parent order status is recomputed after every transition from the set of supplier statuses
