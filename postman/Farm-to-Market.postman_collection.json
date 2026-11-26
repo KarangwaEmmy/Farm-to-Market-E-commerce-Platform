@@ -1,0 +1,1209 @@
+{
+  "info": {
+    "name": "Farm-to-Market API",
+    "description": "REST collection for the Farm-to-Market backend. Run Authentication -> Login as buyer/farmer/admin first; tokens and ids are stored as collection variables automatically. Base URL defaults to http://localhost:8085/api/v1.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8085/api/v1"
+    },
+    {
+      "key": "buyerToken",
+      "value": ""
+    },
+    {
+      "key": "farmerToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "listingId",
+      "value": ""
+    },
+    {
+      "key": "farmId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "supplierOrderId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "cropId",
+      "value": ""
+    },
+    {
+      "key": "farmerProfileId",
+      "value": ""
+    },
+    {
+      "key": "cartItemId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newbuyer@example.com\",\n  \"password\": \"Secret@123\",\n  \"firstName\": \"New\",\n  \"lastName\": \"Buyer\",\n  \"phone\": \"+250788555001\",\n  \"role\": \"BUYER\",\n  \"businessName\": \"Neighbourhood Kitchen\",\n  \"district\": \"Kigali\",\n  \"buyerType\": \"RESTAURANT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.user) { pm.collectionVariables.set('userId', body.data.user.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register farmer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newfarmer@example.com\",\n  \"password\": \"Secret@123\",\n  \"firstName\": \"New\",\n  \"lastName\": \"Farmer\",\n  \"phone\": \"+250788555002\",\n  \"role\": \"FARMER\",\n  \"businessName\": \"Nyagatare Growers\",\n  \"district\": \"Nyagatare\",\n  \"nationalId\": \"1200055500000001\",\n  \"bio\": \"Maize and beans producer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login as buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"buyer@farmtomarket.rw\",\n  \"password\": \"Buyer@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) {",
+                  "  pm.collectionVariables.set('buyerToken', body.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.data.refreshToken);",
+                  "  pm.collectionVariables.set('userId', body.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as farmer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@farmtomarket.rw\",\n  \"password\": \"Farmer@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) { pm.collectionVariables.set('farmerToken', body.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@farmtomarket.rw\",\n  \"password\": \"Admin@12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) { pm.collectionVariables.set('adminToken', body.data.accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) {",
+                  "  pm.collectionVariables.set('buyerToken', body.data.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', body.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"buyer@farmtomarket.rw\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Public marketplace",
+      "item": [
+        {
+          "name": "Search listings (captures listingId)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/listings?size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const content = body.data && body.data.content;",
+                  "if (content && content.length) { pm.collectionVariables.set('listingId', content[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search listings by category and price",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/listings?q=tomato&district=gasabo&sort=price_asc&size=10"
+          }
+        },
+        {
+          "name": "Listing detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "Price quote",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/listings/{{listingId}}/price-quote?quantity=120"
+          }
+        },
+        {
+          "name": "Price history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/listings/{{listingId}}/price-history"
+          }
+        },
+        {
+          "name": "Category tree",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories/tree"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const roots = body.data;",
+                  "if (roots && roots.length) {",
+                  "  const child = roots.find(r => r.children && r.children.length);",
+                  "  pm.collectionVariables.set('categoryId', child ? child.children[0].id : roots[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products?size=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const items = body.data && body.data.content;",
+                  "if (items && items.length) { pm.collectionVariables.set('productId', items[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reference data",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reference/units"
+          }
+        },
+        {
+          "name": "Crop reference (captures cropId)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reference/crops"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const crops = body.data;",
+                  "if (crops && crops.length) { pm.collectionVariables.set('cropId', crops[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approved farmers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/farmers?size=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const items = body.data && body.data.content;",
+                  "if (items && items.length) { pm.collectionVariables.set('farmerProfileId', items[0].id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Buyer cart and orders",
+      "item": [
+        {
+          "name": "View cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "Add item to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/cart/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"quantity\": 20\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const items = body.data && body.data.items;",
+                  "if (items && items.length) { pm.collectionVariables.set('cartItemId', items[items.length-1].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update cart item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/cart/items/{{cartItemId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "Clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "Checkout (captures order ids)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryRecipient\": \"Diane Mukamana\",\n  \"deliveryPhone\": \"+250788000004\",\n  \"deliveryAddress\": \"KN 5 Rd, Plot 12, Remera\",\n  \"deliveryDistrict\": \"Gasabo\",\n  \"notes\": \"Deliver before noon\",\n  \"idempotencyKey\": \"{{$guid}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const order = body.data;",
+                  "if (order) {",
+                  "  pm.collectionVariables.set('orderId', order.id);",
+                  "  if (order.supplierOrders && order.supplierOrders.length) {",
+                  "    pm.collectionVariables.set('supplierOrderId', order.supplierOrders[0].id);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders?size=10"
+          }
+        },
+        {
+          "name": "Order detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Cancel order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+          }
+        },
+        {
+          "name": "My addresses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/addresses"
+          }
+        },
+        {
+          "name": "Create address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/addresses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Shop\",\n  \"recipientName\": \"Diane Mukamana\",\n  \"phone\": \"+250788000004\",\n  \"line1\": \"KN 5 Rd, Plot 12\",\n  \"district\": \"Gasabo\",\n  \"sector\": \"Remera\",\n  \"defaultAddress\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications?size=10"
+          }
+        },
+        {
+          "name": "Unread notification count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/unread-count"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Farmer operations",
+      "item": [
+        {
+          "name": "My farmer profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/farmers/me"
+          }
+        },
+        {
+          "name": "Update farmer profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmers/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Kigali Fresh Produce\",\n  \"nationalId\": \"1200050012345678\",\n  \"bio\": \"Family-run cooperative supplying fresh vegetables.\",\n  \"district\": \"Gasabo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My farms (captures farmId)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/farms/mine"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const farms = body.data;",
+                  "if (farms && farms.length) { pm.collectionVariables.set('farmId', farms[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create farm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nyabugogo Demo Farm\",\n  \"description\": \"Irrigated vegetable plots\",\n  \"addressLine\": \"KG 11 Ave\",\n  \"district\": \"Gasabo\",\n  \"sector\": \"Kinyinya\",\n  \"latitude\": -1.9536,\n  \"longitude\": 30.1094,\n  \"sizeHectares\": 2.5,\n  \"ownershipType\": \"OWNED\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add crop to farm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farms/{{farmId}}/crops",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cropId\": \"{{cropId}}\",\n  \"plantedAreaHectares\": 0.8,\n  \"plantingDate\": \"2026-09-01\",\n  \"expectedHarvestDate\": \"2026-12-20\",\n  \"status\": \"GROWING\",\n  \"notes\": \"First season trial\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"farmId\": \"{{farmId}}\",\n  \"title\": \"Fresh Tomatoes - Grade A\",\n  \"description\": \"Vine-ripened tomatoes harvested this week.\",\n  \"imageUrl\": \"https://placehold.co/600x400?text=Tomatoes\",\n  \"unitId\": 1,\n  \"minOrderQuantity\": 10,\n  \"maxOrderQuantity\": 1000,\n  \"basePrice\": 2500,\n  \"harvestDate\": \"2026-11-24\",\n  \"expiryDate\": \"2026-12-10\",\n  \"initialQuantity\": 500,\n  \"lowStockThreshold\": 50,\n  \"priceTiers\": [\n    { \"minQuantity\": 10, \"maxQuantity\": 99, \"unitPrice\": 2400 },\n    { \"minQuantity\": 100, \"maxQuantity\": null, \"unitPrice\": 2200 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) { pm.collectionVariables.set('listingId', body.data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My listings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/listings/mine?size=20"
+          }
+        },
+        {
+          "name": "Submit listing for approval",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/listings/{{listingId}}/submit"
+          }
+        },
+        {
+          "name": "Inventory for listing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/inventory/{{listingId}}"
+          }
+        },
+        {
+          "name": "Adjust stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/inventory/adjustments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"quantityDelta\": 25,\n  \"type\": \"ADJUSTMENT\",\n  \"note\": \"Stock count correction\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Low stock listings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/inventory/low-stock"
+          }
+        },
+        {
+          "name": "Inventory movements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/inventory/movements?size=20"
+          }
+        },
+        {
+          "name": "Farmer orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders?size=20"
+          }
+        },
+        {
+          "name": "Farmer order detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}"
+          }
+        },
+        {
+          "name": "Confirm supplier order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Confirmed, harvesting tomorrow\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Prepare supplier order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}/prepare",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Packing started\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ship supplier order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}/ship",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logisticsProvider\": \"Kigali Express Logistics\",\n  \"driverName\": \"Jean Bosco\",\n  \"driverPhone\": \"+250788111222\",\n  \"pickupAddress\": \"Kinyinya Valley Farm, Gasabo\",\n  \"estimatedDeliveryDate\": \"2026-11-28\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Deliver supplier order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}/deliver",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Delivered and signed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject supplier order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmer/orders/{{supplierOrderId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Out of stock after quality inspection\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Farmer sales report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{farmerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/farmer/summary"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin operations",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users?size=20"
+          }
+        },
+        {
+          "name": "List farmers (filter by verification)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/farmers?status=PENDING&size=20"
+          }
+        },
+        {
+          "name": "Approve farmer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/farmers/{{farmerProfileId}}/verification",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true,\n  \"reason\": \"Documents verified\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create product (captures productId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Green Peas\",\n  \"description\": \"Fresh garden peas\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"defaultUnitId\": 1,\n  \"gradeId\": 1,\n  \"organic\": true,\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data) { pm.collectionVariables.set('productId', body.data.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Moderate listing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/listings/{{listingId}}/moderation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"approved\": true,\n  \"note\": \"Quality and pricing verified\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Feature listing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/listings/{{listingId}}/featured?featured=true"
+          }
+        },
+        {
+          "name": "Suspend listing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/listings/{{listingId}}/suspend?note=Quality%20complaint%20investigation"
+          }
+        },
+        {
+          "name": "Platform summary report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/admin/summary"
+          }
+        },
+        {
+          "name": "Sales report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports/admin/sales?from=2026-11-01&to=2026-11-30"
+          }
+        },
+        {
+          "name": "Audit logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/audit-logs?size=20"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5441/farmtomarket_test}
+    username: ${TEST_DB_USERNAME:farm}
+    password: ${TEST_DB_PASSWORD:farm123}
+
+app:
+  demo-data:
+    enabled: true
+  security:
+    expose-auth-tokens: true
+
+logging:
+  level:
+    com.farmtomarket: WARN
