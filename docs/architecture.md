@@ -15,43 +15,30 @@ flowchart LR
         UC4[Manage farms and crops]
         UC5[Manage listings and submit for approval]
         UC6[Moderate listings]
-        UC7[Adjust stock and view movements]
+        UC7[Adjust stock]
         UC8[Browse marketplace and quote prices]
-        UC9[Maintain cart and addresses]
+        UC9[Maintain cart]
         UC10[Checkout multi-seller order]
         UC11[Confirm / prepare / ship / deliver]
         UC12[Reject supplier order]
         UC13[Cancel unconfirmed order]
-        UC14[Track shipment]
-        UC15[View reports]
-        UC16[Inspect audit trail]
-        UC17[Receive notifications]
     end
 
     Admin --> UC1
     Admin --> UC2
     Admin --> UC3
     Admin --> UC6
-    Admin --> UC15
-    Admin --> UC16
-    Admin --> UC17
     Farmer --> UC1
     Farmer --> UC4
     Farmer --> UC5
     Farmer --> UC7
     Farmer --> UC11
     Farmer --> UC12
-    Farmer --> UC14
-    Farmer --> UC15
-    Farmer --> UC17
     Buyer --> UC1
     Buyer --> UC8
     Buyer --> UC9
     Buyer --> UC10
     Buyer --> UC13
-    Buyer --> UC14
-    Buyer --> UC15
-    Buyer --> UC17
 ```
 
 ## 1. System context
@@ -110,72 +97,31 @@ Rules enforced throughout the codebase:
 - All write use cases are `@Transactional`; inventory reservations run in `MANDATORY` propagation so they
   always join the checkout transaction.
 
-## 3. Module map
-
-```mermaid
-flowchart LR
-    AUTH[auth] --> USER[user]
-    AUTH --> FARMER[farmer]
-    AUTH --> BUYER[buyer]
-    USER --> RBAC[(roles / permissions)]
-    FARMER --> FARM[farm]
-    FARM --> CROP[crops]
-    PRODUCT[product] --> CATEGORY[category]
-    LISTING[listing] --> PRODUCT
-    LISTING --> FARM
-    LISTING --> PRICING[pricing]
-    INVENTORY[inventory] --> LISTING
-    CART[cart] --> LISTING
-    ORDER[order] --> CART
-    ORDER --> INVENTORY
-    ORDER --> SHIPMENT[shipment]
-    ORDER --> NOTIFY[notification]
-    ORDER --> AUDIT[audit]
-    REPORT[report] --> ORDER
-    REPORT --> INVENTORY
-    FARMER --> REPORT
-```
+## 3. Modules
 
 | Module | Responsibility | Key classes |
 | --- | --- | --- |
-| `auth` | Registration, login, refresh rotation, password and email flows | `AuthService`, `AuthController` |
+| `auth` | Registration, login, refresh rotation, logout | `AuthService`, `AuthController` |
 | `security` | JWT parsing, principal, filter chain, method security | `JwtService`, `JwtAuthenticationFilter`, `SecurityConfig` |
-| `user` | Users, roles, permissions, addresses, admin operations | `UserService`, `AddressService` |
+| `user` | Users, roles, permissions, admin operations | `UserService` |
 | `farmer` | Farmer profile and verification workflow | `FarmerService` |
 | `farm` | Farms and farm crops | `FarmService` |
 | `category` | Category tree with cycle prevention | `CategoryService` |
 | `product` | Products and reference data | `ProductService`, `ReferenceService` |
-| `listing` | Listings, moderation, pricing tiers, price history | `ListingService`, `PricingService` |
-| `inventory` | Stock, movements, reservations, low-stock | `InventoryService` |
+| `listing` | Listings, moderation, pricing tiers | `ListingService`, `PricingService` |
+| `inventory` | Stock, movements, reservations | `InventoryService` |
 | `buyer` | Buyer profile | `BuyerService` |
 | `cart` | Cart with live pricing | `CartService` |
-| `order` | Checkout, orders, supplier orders, fulfillment | `OrderService` |
-| `shipment` | Shipments and tracking events | `ShipmentService` |
-| `notification` | In-app notifications | `NotificationService` |
-| `report` | Aggregated reporting | `ReportService` |
-| `audit` | Audit trail inspection | `AuditService` |
+| `order` | Checkout, orders, supplier orders, fulfilment | `OrderService` |
+| `shipment` | Shipments written by the fulfilment workflow | `ShipmentService` |
+| `notification` | Notification records written by workflows | `NotificationService` |
+| `audit` | Audit rows written by workflows | `AuditService` |
 
 ## 4. Security flow
 
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Filter as JwtAuthenticationFilter
-    participant Ctx as SecurityContext
-    participant Controller
-    participant Service
-    Client->>Filter: Authorization: Bearer <access>
-    Filter->>Filter: validate signature + expiry
-    Filter->>Ctx: UserPrincipal (id, email, roles, permissions)
-    Filter->>Client: 401 if missing/invalid
-    Ctx->>Controller: authenticated request
-    Controller->>Service: actorId + request DTO
-    Service->>Service: permission (method security) + ownership check
-    Service-->>Controller: DTO
-    Controller-->>Client: ApiResponse
-```
-
 - Access token: HS256 JWT, 15 minutes, claims `sub` (email), `uid`, `roles`, `permissions`.
+- `JwtAuthenticationFilter` validates the token and puts a `UserPrincipal` in the `SecurityContext`;
+  missing or invalid tokens get `401` through the REST entry point.
 - Refresh token: random opaque value, SHA-256 hashed at rest, rotated on use, revoked on logout.
 - `@PreAuthorize` enforces coarse permissions; services enforce ownership (farmer owns listing/order,
   buyer owns cart/order, admin bypass).
@@ -220,19 +166,10 @@ cart and stock remain untouched.
 
 ## 6. Supplier order state machine
 
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING_CONFIRMATION
-    PENDING_CONFIRMATION --> CONFIRMED: farmer confirms
-    PENDING_CONFIRMATION --> REJECTED: farmer rejects (release stock)
-    CONFIRMED --> PREPARING: prepare
-    PREPARING --> SHIPPED: ship (creates shipment)
-    SHIPPED --> DELIVERED: deliver (confirm sale)
-    CONFIRMED --> REJECTED: reject
-    PREPARING --> REJECTED: reject
-    DELIVERED --> [*]
-    REJECTED --> [*]
-    note right of DELIVERED : Reservations confirmed · sold quantity increased · shipment delivered
+```
+PENDING_CONFIRMATION ──confirm──> CONFIRMED ──prepare──> PREPARING ──ship──> SHIPPED ──deliver──> DELIVERED
+        │                            │                        │
+        └──────────reject────────────┴────────reject──────────┴──> REJECTED
 ```
 
 The parent order status is recomputed after every transition from the set of supplier statuses
@@ -240,30 +177,12 @@ The parent order status is recomputed after every transition from the set of sup
 
 ## 7. Reservation lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> ACTIVE: checkout (stock locked)
-    ACTIVE --> RELEASED: cancel / reject
-    ACTIVE --> CONFIRMED: delivery
-    RELEASED --> [*]
-    CONFIRMED --> [*]
-```
-
-`quantityReserved` tracks `ACTIVE` reservations; on-hand stock is only decremented on `CONFIRMED`.
-Movements (`RESERVATION`, `RELEASE`, `SALE`) provide a complete audit trail per listing.
+A reservation is `ACTIVE` from checkout (stock locked) and becomes `RELEASED` on cancel/reject or
+`CONFIRMED` on delivery. `quantityReserved` tracks `ACTIVE` reservations; on-hand stock is only
+decremented on `CONFIRMED`. Movements (`RESERVATION`, `RELEASE`, `SALE`) provide a complete audit trail
+per listing.
 
 ## 8. Deployment
-
-```mermaid
-flowchart LR
-    subgraph Host
-        API[Spring Boot :8085]
-        PG[(PostgreSQL container :5441)]
-    end
-    API -->|JDBC| PG
-    API -->|Flyway on startup| PG
-    Swagger[Swagger UI] --> API
-```
 
 A locally installed PostgreSQL service provides the database (setup commands in `README.md` §4);
 `mvn spring-boot:run` starts the API. Flyway applies migrations

@@ -78,7 +78,8 @@ JPA. Every response is wrapped in the standard envelope by `ApiResponseAdvice`:
   "timestamp": "2026-11-26T12:00:00Z" }
 ```
 
-See [docs/architecture.md](docs/architecture.md) for component, package and deployment diagrams, and
+See [docs/architecture.md](docs/architecture.md) for the use-case, system-context, layered-architecture and
+checkout-sequence diagrams, and
 [docs/database-design.md](docs/database-design.md) for the ERD.
 
 ## 4. Getting started

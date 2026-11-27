@@ -168,7 +168,7 @@ Full diagrams: [architecture.md](architecture.md).
 ## 5. Data model
 
 The schema contains 37 tables across six groups: identity/access, farmers/farms, catalogue, listings and
-inventory, commerce/fulfilment, and platform services. The full ERD and enum reference are in
+inventory, commerce/fulfilment, and platform services. The ERD overview and enum reference are in
 [database-design.md](database-design.md). Highlights:
 
 - **Identity:** `users`, `roles`, `permissions`, `role_permissions`, `user_roles`,
