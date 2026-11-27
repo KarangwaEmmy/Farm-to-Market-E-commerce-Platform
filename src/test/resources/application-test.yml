@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5441/farmtomarket_test}
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/farmtomarket_test}
     username: ${TEST_DB_USERNAME:farm}
     password: ${TEST_DB_PASSWORD:farm123}
 

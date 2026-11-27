@@ -7,6 +7,7 @@ Usage: python tools/build_docs_pdf.py [name ...]
 import hashlib
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -150,24 +151,23 @@ def strip_h1(html: str) -> str:
     return re.sub(r"<h1[^>]*>.*?</h1>", "", html, count=1, flags=re.S)
 
 
+def flattened(tokens: list[dict]):
+    for tok in tokens:
+        yield tok
+        yield from flattened(tok.get("children", []))
+
+
 def toc_html(tokens: list[dict], pages: dict[str, str] | None) -> str:
     rows = []
-    for tok in tokens:
-        if tok["level"] != 2 or tok["name"].lower() == "contents":
+    for tok in flattened(tokens):
+        if tok["level"] not in (2, 3) or tok["name"].lower() == "contents":
             continue
         page = (pages or {}).get(tok["id"], "")
+        cls = "toc-row" if tok["level"] == 2 else "toc-row lvl3"
         rows.append(
-            f'<div class="toc-row"><span class="t">{tok["name"]}</span>'
+            f'<div class="{cls}"><span class="t">{tok["name"]}</span>'
             f'<span class="dots"></span><span class="p">{page}</span></div>'
         )
-        for sub in tok.get("children", []):
-            if sub["level"] > 3:
-                continue
-            spage = (pages or {}).get(sub["id"], "")
-            rows.append(
-                f'<div class="toc-row lvl3"><span class="t">{sub["name"]}</span>'
-                f'<span class="dots"></span><span class="p">{spage}</span></div>'
-            )
     return '<div class="toc"><h2>Contents</h2>' + "".join(rows) + "</div>"
 
 
@@ -198,18 +198,22 @@ def build_html(doc: dict, text: str, pages: dict[str, str] | None) -> tuple[Path
 
 
 def print_pdf(html_path: Path, pdf_path: Path) -> None:
-    profile = BUILD / "edge-profile"
-    proc = subprocess.run(
-        [
-            str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run",
-            "--no-pdf-header-footer", "--run-all-compositor-stages-before-draw",
-            "--virtual-time-budget=15000",
-            f"--user-data-dir={profile}",
-            f"--print-to-pdf={pdf_path}",
-            html_path.as_uri(),
-        ],
-        capture_output=True, text=True, timeout=300,
-    )
+    profile = BUILD / f"edge-profile-{int(time.time() * 1000) % 1000000}"
+    if pdf_path.exists():
+        pdf_path.unlink()
+    try:
+        proc = subprocess.run(
+            [
+                str(EDGE), "--headless=new", "--disable-gpu", "--no-first-run",
+                "--no-pdf-header-footer", "--virtual-time-budget=15000",
+                f"--user-data-dir={profile}",
+                f"--print-to-pdf={pdf_path}",
+                html_path.as_uri(),
+            ],
+            capture_output=True, text=True, timeout=180,
+        )
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
     if proc.returncode != 0 or not pdf_path.exists() or pdf_path.stat().st_size < 5000:
         raise RuntimeError(f"Edge PDF failed ({proc.returncode}): {proc.stderr[-800:]}")
 
@@ -218,14 +222,14 @@ def locate_toc_pages(pdf: Path, tokens: list[dict], toc_pages: int) -> dict[str,
     document = fitz.open(pdf)
     pages = {}
     start = toc_pages
-    for tok in tokens:
-        targets = [tok] + [c for c in tok.get("children", []) if c["level"] <= 3]
-        for item in targets:
-            needle = re.sub(r"\s+", " ", item["name"]).strip()[:45]
-            for pno in range(start, document.page_count):
-                if document[pno].search_for(needle):
-                    pages[item["id"]] = str(pno + 1)
-                    break
+    for item in flattened(tokens):
+        if item["level"] > 3:
+            continue
+        needle = re.sub(r"\s+", " ", item["name"]).strip()[:45]
+        for pno in range(start, document.page_count):
+            if document[pno].search_for(needle):
+                pages[item["id"]] = str(pno + 1)
+                break
     document.close()
     return pages
 
@@ -282,7 +286,7 @@ def convert(doc: dict) -> Path:
     raw = BUILD / f"{doc['out']}-pass1.pdf"
     print_pdf(html, raw)
 
-    has_toc = any(t["level"] == 2 for t in tokens) and doc["out"] != "Farm-to-Market-README"
+    has_toc = any(t["level"] == 2 for t in flattened(tokens)) and doc["out"] != "Farm-to-Market-README"
     if has_toc:
         toc_pages = 2 if doc["cover"] else 1
         pages = locate_toc_pages(raw, tokens, toc_pages)

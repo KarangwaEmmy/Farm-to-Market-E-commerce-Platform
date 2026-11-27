@@ -19,10 +19,10 @@ The solution is a modular monolith built with Spring Boot 3.3.5 (Java 17), Postg
 exposing a DTO-only REST API under `/api/v1`. Security uses stateless JWT access tokens, rotating opaque
 refresh tokens (hashed at rest) and database-driven role-based access control with nineteen permissions.
 The implementation covers authentication, users, farmers, farms, products, categories, listings and
-tiered pricing, inventory and reservations, buyers, carts, multi-seller orders, fulfilment, shipments,
-notifications, reporting and auditing. Payments were explicitly excluded from this iteration by
-instruction; the order model nevertheless captures immutable monetary snapshots so a payment module can
-be added later without a schema rewrite.
+tiered pricing, inventory and reservations, buyers, carts, multi-seller orders and fulfilment, with
+shipment, notification and audit records written by the workflows. Payments were explicitly excluded
+from this iteration by instruction; the order model nevertheless captures immutable monetary snapshots
+so a payment module can be added later without a schema rewrite.
 
 The result is verified by twelve unit tests (tier boundaries, reservation and overselling logic) and five
 PostgreSQL-backed integration tests that exercise registration, authentication, role enforcement, refresh
@@ -59,8 +59,9 @@ This project implements the web-service layer that supports those three requirem
 
 In scope: authentication and identity, users and RBAC, farmer verification, farms and crops, product
 catalogue and categories, listings and moderation, tiered pricing, inventory and reservations, buyer
-profiles and addresses, shopping cart, checkout, order fulfilment, shipments and tracking, notifications,
-reporting, auditing, seed data, documentation and API tests.
+profiles, shopping cart, checkout and multi-seller order fulfilment (shipments are created by the
+shipping step), seed data, documentation and API tests. Audit records and notifications are written by
+the workflows and kept internally; they are not exposed as REST endpoints in this submission.
 
 Out of scope (by explicit instruction): payment capture, refunds, settlement and reconciliation. Email
 delivery, file uploads, real-time tracking and analytics dashboards are also excluded.
@@ -85,8 +86,8 @@ delivery, file uploads, real-time tracking and analytics dashboards are also exc
 | FR-10 | Farmers confirm, prepare, ship or reject their supplier orders |
 | FR-11 | Shipping creates a shipment with tracking events; delivery finalises stock |
 | FR-12 | Buyers may cancel an order only while all supplier orders are unconfirmed |
-| FR-13 | Administrators, farmers and buyers access scoped reports |
-| FR-14 | Security-relevant actions are audited; users receive in-app notifications |
+| FR-13 | Administrators manage users and the catalogue; each role sees only the resources it owns |
+| FR-14 | Security-relevant actions are audited and workflows record notifications |
 | FR-15 | The API is documented with OpenAPI and a Postman collection |
 
 ### 2.2 Non-functional requirements
@@ -98,7 +99,7 @@ delivery, file uploads, real-time tracking and analytics dashboards are also exc
 | NFR-03 | Maintainability | Feature packages, DTO boundaries, services own business rules |
 | NFR-04 | Observability | Structured logs, audit trail, health endpoint |
 | NFR-05 | Testability | Explicit actor IDs, PostgreSQL integration tests, deterministic seeder |
-| NFR-06 | Portability | Dockerised PostgreSQL; configuration through environment variables |
+| NFR-06 | Portability | Local PostgreSQL service; configuration through environment variables |
 
 ---
 
@@ -112,7 +113,7 @@ The work followed an incremental, feature-sliced approach:
    so every later endpoint starts from an authenticated, authorised context.
 3. **Vertical slices** — each module delivered end to end (entity → repository → DTO → service →
    controller → tests): farmers, farms, catalogue, listings, inventory, cart, orders, fulfilment.
-4. **Hardening** — global exception envelope, validation, auditing, notifications, reports.
+4. **Hardening** — global exception envelope, validation, auditing and notifications recorded internally.
 5. **Verification** — unit tests for pricing and reservations, integration tests for the full workflow,
    live smoke tests against PostgreSQL and Swagger.
 
@@ -223,8 +224,8 @@ receives `403`, a farmer cannot moderate listings, and one farmer cannot read an
 
 ### 7.1 Listing moderation and pricing
 
-Farmers create listings in `DRAFT` or submit them as `PENDING_APPROVAL`. Administrators approve, reject
-(with reason), suspend or feature. Editing an approved listing returns it to moderation. Public search
+Farmers create listings in `DRAFT` or submit them as `PENDING_APPROVAL`. Administrators approve or reject
+(with reason). Editing an approved listing returns it to moderation. Public search
 shows only approved, unexpired listings, supports category (including descendants), district, text and
 organic filters, and sorts by price, popularity, harvest date or recency with featured listings first.
 
@@ -340,7 +341,7 @@ Representative live checks (November 26, 2026):
 
 | Defect | Root cause | Resolution |
 | --- | --- | --- |
-| App started against the wrong database | A native PostgreSQL service also listened on port 5432 | Remapped Docker to host port 5441 and updated `DB_URL` |
+| App started against the wrong database | A native PostgreSQL service also listened on port 5432 | Used an explicit `DB_URL` during development; the submitted build targets the native service on 5432 |
 | V3 migration failed | `supplier_orders.created_at` already existed in V1 | Made V3 idempotent, only adding `orders.created_at` |
 | Hibernate validation failure | `CHAR(3)` columns mapped as `VARCHAR` | Mapped currency fields with `@JdbcTypeCode(SqlTypes.CHAR)` |
 | Test expectation mismatch | `BigDecimal` scale differences (`30` vs `30.000`) | Switched to `compareTo` assertions |
@@ -352,13 +353,13 @@ the contract, and both Flyway and Hibernate validation surfaced mismatches befor
 
 ## 10. Demonstration script
 
-1. `docker compose up -d`; `SERVER_PORT=8085 mvn spring-boot:run`; open Swagger UI.
+1. Ensure the local PostgreSQL service is running and the database exists (README §4); `mvn spring-boot:run`; open Swagger UI.
 2. Log in as buyer → browse listings → price quote for 120 KG shows the second tier.
 3. Add 120 KG tomatoes and 60 KG potatoes to the cart (two farmers) → checkout.
 4. Show the parent order (`PROCESSING`) with two supplier orders and stock reservations.
 5. Log in as Eric → confirm and prepare his supplier order → ship (tracking number) → deliver.
 6. Refresh the buyer's order: status reflects Eric's delivery; Alice's supplier order still pending.
-7. Log in as admin → approve a pending farmer, moderate a listing, open platform reports and audit trail.
+7. Log in as admin → approve a pending farmer, moderate a listing, list users.
 8. Attempt a farmer request with a buyer token to demonstrate `403`; omit the token to show `401`.
 
 ---
@@ -372,7 +373,7 @@ the contract, and both Flyway and Hibernate validation surfaced mismatches befor
 3. **Status explosion.** Modelling statuses on both parent and supplier orders risks divergence; deriving
    the parent status from children kept one source of truth.
 4. **Environment reality.** A native PostgreSQL and an unrelated process on port 8080 forced explicit port
-   configuration. Reproducibility through Docker and environment variables paid off immediately.
+   configuration. Keeping every connection detail in environment variables made the switch painless.
 5. **Testing time.** Starting a Spring context against PostgreSQL takes tens of seconds; the unit tests
    cover the tricky invariants so the slower integration suite can focus on workflow correctness.
 
@@ -415,7 +416,7 @@ See [README §6](../README.md#6-api-overview) for the endpoint table and
 | Source code | `src/main/java/com/farmtomarket` |
 | Migrations and seed data | `src/main/resources/db/migration` |
 | Unit and integration tests | `src/test/java` |
-| Docker database | `docker-compose.yml` |
+| Database setup | Local PostgreSQL 15+ service; commands in `README.md` §4 |
 | Postman collection | `postman/Farm-to-Market.postman_collection.json` |
 | README (setup and demo accounts) | `README.md` |
 | Architecture and ERD | `docs/architecture.md`, `docs/database-design.md` |

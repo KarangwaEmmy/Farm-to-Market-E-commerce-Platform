@@ -51,20 +51,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
-                                "/api/v1/auth/refresh",
-                                "/api/v1/auth/forgot-password",
-                                "/api/v1/auth/reset-password",
-                                "/api/v1/auth/verify-email").permitAll()
+                                "/api/v1/auth/refresh").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/categories/**",
-                                "/api/v1/products/**",
-                                "/api/v1/reference/**").permitAll()
+                                "/api/v1/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/listings",
-                                "/api/v1/listings/search",
                                 "/api/v1/listings/*/price-quote").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/listings/mine").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/listings/*").permitAll()

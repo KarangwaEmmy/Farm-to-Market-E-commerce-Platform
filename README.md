@@ -19,18 +19,18 @@ Built for the Web Services & SOA final project (implemented November 2026).
 | Farmer registration, verification workflow, public profiles | Complete |
 | Farms and farm crops | Complete |
 | Product catalogue, categories (tree), units, grades, currencies | Complete |
-| Listings with moderation workflow, featured flag, price history | Complete |
-| Tiered quantity pricing | Complete |
-| Inventory, movements, low-stock alerts, pessimistic-lock reservations | Complete |
-| Buyer profiles, delivery addresses | Complete |
+| Listings with moderation (approve / reject) | Complete |
+| Tiered quantity pricing and price quotes | Complete |
+| Inventory with pessimistic-lock reservations (movement ledger kept internally) | Complete |
+| Buyer profiles | Complete |
 | Shopping cart | Complete |
 | Multi-seller checkout, orders, supplier orders, status history | Complete |
 | Order fulfillment (confirm → prepare → ship → deliver / reject) | Complete |
-| Shipments and tracking events | Complete |
-| In-app notifications | Complete |
-| Reports (admin, farmer, buyer summary and sales) | Complete |
-| Audit trail | Complete |
-| Payments | **Out of scope by instruction** (amounts/commission are computed and reported only) |
+| Payments | **Out of scope by instruction** (amounts/commission are computed only) |
+
+Keeping the API to the modules required by the brief: reporting, audit-log, notification, reference-data,
+address-book, price-history, suspension and featured-listing endpoints are not exposed. Those tables and
+services still exist internally (audit rows and notifications are written by the workflows).
 
 ## 2. Technology
 
@@ -39,7 +39,7 @@ Built for the Web Services & SOA final project (implemented November 2026).
 - PostgreSQL 16, Flyway migrations, Hibernate schema `validate`
 - springdoc OpenAPI 2 (`/swagger-ui.html`, `/v3/api-docs`)
 - JUnit 5, Mockito, MockMvc, H2 (unit tests), Spring Security Test
-- Docker Compose for the database
+- PostgreSQL 15+ running as a local service (no container tooling required)
 
 > The brief suggests Java 21; the build machine only has JDK 17. The code uses no 21-only language
 > features, so raising `<java.version>` in `pom.xml` is the only change needed.
@@ -50,22 +50,21 @@ Modular monolith, package-by-feature under `com.farmtomarket`:
 
 ```
 com.farmtomarket
-├── auth            register/login/refresh/logout/password/email verification
+├── auth            register/login/refresh/logout/profile
 ├── security        JWT filter, user principal, security config
-├── user            users, roles, permissions, addresses, admin APIs
+├── user            users, roles, permissions, admin APIs
 ├── farmer          farmer profiles + verification
 ├── farm            farms + farm crops
 ├── category        product category tree
 ├── product         products + reference data
-├── listing         listings, moderation, tiered pricing, price history
-├── inventory       stock, movements, reservations, low-stock
+├── listing         listings, moderation, tiered pricing
+├── inventory       stock, movements, reservations
 ├── buyer           buyer profile
 ├── cart            shopping cart
 ├── order           checkout, orders, supplier orders, fulfillment state machine
-├── shipment        shipments + tracking events
-├── notification    in-app notifications
-├── report          admin/farmer/buyer reporting
-├── audit           audit log inspection
+├── shipment        shipments written by the fulfilment workflow
+├── notification    notification records written by workflows
+├── audit           audit rows written by workflows
 ├── common          ApiResponse, exceptions, enums, BaseEntity
 ├── config          properties, OpenAPI, Jackson
 └── bootstrap       demo data seeder
@@ -87,38 +86,63 @@ See [docs/architecture.md](docs/architecture.md) for component, package and depl
 ### Prerequisites
 
 - JDK 17+, Maven 3.9+
-- Docker (for PostgreSQL)
+- PostgreSQL 15 or 16 installed locally (the standard Windows installer is fine; keep port `5432`)
 
-### Steps
+### 1. Create the database (once)
 
-```bash
-# 1. Start PostgreSQL (host port 5441 avoids collisions with a local PostgreSQL service)
-docker compose up -d
+Open PowerShell or Command Prompt and run these two commands. `psql` asks for the password you chose
+for the `postgres` user during installation.
 
-# 2. Run the API (Flyway migrates and the demo seeder runs automatically)
-mvn spring-boot:run
-
-# 3. Open the docs
-# Swagger UI : http://localhost:8080/swagger-ui.html
-# OpenAPI    : http://localhost:8080/v3/api-docs
-# Health     : http://localhost:8080/actuator/health
+```bat
+"C:\Program Files\PostgreSQL\15\bin\psql" -U postgres -h localhost -c "CREATE ROLE farm LOGIN PASSWORD 'farm123';"
+"C:\Program Files\PostgreSQL\15\bin\psql" -U postgres -h localhost -c "CREATE DATABASE farmtomarket OWNER farm;"
 ```
 
-The database container maps `5441 -> 5432` because this machine already runs a native PostgreSQL on
-5432. Change the mapping in `docker-compose.yml` and `DB_URL` together if needed. If port 8080 is also
-occupied, start with `SERVER_PORT=8085 mvn spring-boot:run` (the Postman collection defaults to 8085).
+If PostgreSQL is already on your `PATH`, the shorter form works:
+
+```bash
+psql -U postgres -h localhost -c "CREATE ROLE farm LOGIN PASSWORD 'farm123';"
+psql -U postgres -h localhost -c "CREATE DATABASE farmtomarket OWNER farm;"
+```
+
+The application defaults to `jdbc:postgresql://localhost:5432/farmtomarket` with user `farm` /
+password `farm123`, so no extra configuration is needed if you keep those names. Tables are created
+automatically by Flyway on first start, and the demo seeder fills them.
+
+### 2. Run the API
+
+```bash
+mvn spring-boot:run
+```
+
+If port 8080 is already in use on your machine, pick another port:
+
+```bash
+SERVER_PORT=8085 mvn spring-boot:run
+```
+
+On Windows PowerShell use `$env:SERVER_PORT=8085; mvn spring-boot:run` instead.
+
+### 3. Open the docs
+
+| Resource | URL |
+| --- | --- |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs |
+| Health check | http://localhost:8080/actuator/health |
 
 ### Configuration
 
+Defaults work for a standard local install; override only if yours differs.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `DB_URL` | `jdbc:postgresql://localhost:5441/farmtomarket` | JDBC URL |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/farmtomarket` | JDBC URL |
 | `DB_USERNAME` / `DB_PASSWORD` | `farm` / `farm123` | DB credentials |
 | `JWT_SECRET` | demo secret | HMAC key, ≥ 32 chars |
 | `JWT_ACCESS_MINUTES` | `15` | Access token lifetime |
 | `JWT_REFRESH_DAYS` | `7` | Refresh token lifetime |
 | `DEMO_DATA` | `true` | Seed demo accounts and an order at first start |
-| `EXPOSE_AUTH_TOKENS` | `false` | Return reset/verification tokens in responses (demo only) |
 | `CORS_ORIGINS` | `*` | Allowed origins |
 | `SERVER_PORT` | `8080` | HTTP port |
 
@@ -147,9 +171,9 @@ farms, crops and listings. Approvals are audited and notified.
 
 ### 5.2 Listing lifecycle
 
-`DRAFT → PENDING_APPROVAL → APPROVED ⇄ SUSPENDED`, or `REJECTED`. Rejection requires a reason. Editing an
-approved listing sends it back to moderation. Public search shows only `APPROVED`, unexpired listings.
-Price changes append a price-history row.
+`DRAFT → PENDING_APPROVAL → APPROVED` or `REJECTED`. Rejection requires a reason. Editing an approved
+listing sends it back to moderation. Public search shows only `APPROVED`, unexpired listings. Price
+changes append a row to the listing's price history (kept for traceability, no read endpoint).
 
 ### 5.3 Tiered pricing
 
@@ -206,23 +230,18 @@ Full request/response schemas: Swagger UI. Importable collection: [postman/Farm-
 
 | Group | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `/login`, `/refresh`, `/logout`, `/forgot-password`, `/reset-password`, `/verify-email`, `/resend-verification`, `/change-password`; `GET /auth/me` |
-| Users | `GET/PUT /users/me`, `GET /users`, `GET/PUT /users/{id}`, `PATCH /users/{id}/status`, `GET /users/{id}/roles` |
-| Addresses | `GET/POST /addresses`, `PUT/DELETE /addresses/{id}`, `PATCH /addresses/{id}/default` |
-| Farmers | `GET/PUT /farmers/me`, `GET /farmers`, `GET /farmers/{id}`, `PATCH /farmers/{id}/verification` |
+| Auth | `POST /auth/register`, `/login`, `/refresh`, `/logout`; `GET /auth/me` |
+| Users | `GET /users` (admin), `PUT /users/me` |
+| Farmers | `GET/PUT /farmers/me`, `GET /farmers` (admin), `GET /farmers/{id}`, `PATCH /farmers/{id}/verification` (admin) |
 | Farms | `GET /farms/mine`, `POST /farms`, `GET/PUT/DELETE /farms/{id}`, `GET/POST /farms/{id}/crops`, `PUT/DELETE /farms/{id}/crops/{cropId}` |
 | Categories | `GET /categories`, `/tree`, `/{id}`; `POST`, `PUT/{id}`, `DELETE/{id}` (admin) |
-| Products | `GET /products`, `/{id}`; `POST`, `PUT/{id}`, `DELETE/{id}` |
-| Reference | `GET /reference/units`, `/grades`, `/currencies`, `/crops` |
-| Listings | `GET /listings` (public search), `GET /listings/{id}`, `/{id}/price-quote`, `/{id}/price-history`, `GET /listings/mine`; `POST`, `PUT/{id}`, `DELETE/{id}`, `POST /{id}/submit`, `PATCH /{id}/moderation`, `/suspend`, `/featured` |
-| Inventory | `GET /inventory`, `/low-stock`, `/{listingId}`, `/movements`; `POST /inventory/adjustments`, `PATCH /{listingId}/threshold` |
+| Products | `GET /products`, `/{id}`; `POST`, `PUT/{id}`, `DELETE/{id}` (admin) |
+| Listings | `GET /listings` (public search), `GET /listings/{id}`, `/{id}/price-quote`, `GET /listings/mine`; `POST`, `PUT/{id}`, `DELETE/{id}`, `POST /{id}/submit`, `PATCH /{id}/moderation` (admin) |
+| Inventory | `GET /inventory`, `GET /inventory/{listingId}`, `POST /inventory/adjustments` |
+| Buyers | `GET/PUT /buyers/me` |
 | Cart | `GET /cart`, `POST /cart/items`, `PUT /cart/items/{itemId}`, `DELETE /cart/items/{itemId}`, `DELETE /cart` |
 | Orders | `POST /orders/checkout`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/cancel` |
 | Farmer orders | `GET /farmer/orders`, `GET /farmer/orders/{id}`, `POST /{id}/confirm`, `/prepare`, `/reject`, `/ship`, `/deliver` |
-| Shipments | `GET /shipments/{id}` |
-| Notifications | `GET /notifications`, `/unread-count`, `PATCH /{id}/read`, `POST /read-all` |
-| Reports | `GET /reports/admin/summary`, `/admin/sales`, `/farmer/summary`, `/farmer/sales`, `/buyer/summary` |
-| Audit | `GET /audit-logs` |
 
 ### Error envelope
 
@@ -249,9 +268,9 @@ Validation failures populate `errors` with field messages. Status codes: `400` v
 
 | Permission set | ADMIN | FARMER | BUYER |
 | --- | --- | --- | --- |
-| Users / verification / categories / products / moderation / reports / audit | yes | – | – |
-| Listings, inventory, supplier orders, shipments, farm, farmer sales | – | yes | – |
-| Cart, checkout, buyer orders, buyer reporting, buyer profile, addresses | – | – | yes |
+| Users / verification / categories / products / listing moderation | yes | – | – |
+| Listings, inventory, supplier orders, farms and crops | – | yes | – |
+| Cart, checkout, own orders, buyer profile | – | – | yes |
 
 ## 8. Database
 
@@ -277,14 +296,14 @@ Covered so far:
 - `InventoryServiceTest` — reservation, overselling prevention, release, sale confirmation, stock shortfall
 
 Integration tests (MockMvc against PostgreSQL) cover registration/login, authorization and ownership, and
-the multi-seller checkout → fulfillment happy path. Run them with the database up:
+the multi-seller checkout → fulfillment happy path. Create the test database once, then run them:
 
-```bash
-docker compose up -d && mvn test -Dit.db=true
+```bat
+"C:\Program Files\PostgreSQL\15\bin\psql" -U postgres -h localhost -c "CREATE DATABASE farmtomarket_test OWNER farm;"
+mvn test -Dit.db=true
 ```
 
-Integration tests provision data themselves through the demo seeder on the `farmtomarket_test` database
-(created once with `docker exec farmtomarket-db createdb -U farm farmtomarket_test`).
+The integration test provisions its own data through the demo seeder on `farmtomarket_test`.
 
 ## 10. Project layout
 
@@ -296,7 +315,6 @@ src/main/resources/
 src/test/java/                    unit and integration tests
 docs/                             architecture, ERD, technical report
 postman/                          Postman collection
-docker-compose.yml                PostgreSQL 16
 ```
 
 ## 11. Design decisions
@@ -316,10 +334,11 @@ docker-compose.yml                PostgreSQL 16
 ## 12. Known limitations
 
 - Payments intentionally not implemented (per instructions); orders carry monetary snapshots for reporting.
-- Email verification, password reset and notifications are in-app/exposed via API rather than SMTP; the
-  token is returned in the response only when `EXPOSE_AUTH_TOKENS=true` (demo convenience).
+- Email verification and password-reset flows are not exposed as endpoints; use the seeded accounts or
+  insert a BCrypt hash directly in the database for a new demo user.
 - Java 17 instead of 21 (environment constraint).
-- Demo seeder seeds on an empty user table only; re-run with `docker compose down -v` for a clean slate.
+- Demo seeder seeds on an empty user table only; for a clean slate drop and recreate the database
+  (`DROP DATABASE farmtomarket; CREATE DATABASE farmtomarket OWNER farm;`).
 - Not included: file uploads (image URLs only), search indexing, rate limiting, multi-currency conversion.
 
 ## 13. Documentation

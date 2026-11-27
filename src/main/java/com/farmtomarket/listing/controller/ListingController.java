@@ -1,7 +1,6 @@
 package com.farmtomarket.listing.controller;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,7 +32,6 @@ import com.farmtomarket.listing.dto.ListingDetailResponse;
 import com.farmtomarket.listing.dto.ListingModerationRequest;
 import com.farmtomarket.listing.dto.ListingRequest;
 import com.farmtomarket.listing.dto.ListingSummaryResponse;
-import com.farmtomarket.listing.dto.PriceHistoryResponse;
 import com.farmtomarket.listing.dto.PriceQuoteResponse;
 import com.farmtomarket.listing.service.ListingService;
 import com.farmtomarket.security.CurrentUser;
@@ -49,7 +47,7 @@ public class ListingController {
     private final CurrentUser currentUser;
 
     @Operation(summary = "Search published marketplace listings")
-    @GetMapping({"", "/search"})
+    @GetMapping
     public ApiResponse<PageResponse<ListingSummaryResponse>> search(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) UUID categoryId,
@@ -95,15 +93,6 @@ public class ListingController {
         return ApiResponse.ok("Price quote calculated successfully", listingService.priceQuote(id, quantity));
     }
 
-    @Operation(summary = "View the price change history of a listing (owner or administrator)")
-    @GetMapping("/{id}/price-history")
-    @PreAuthorize("isAuthenticated()")
-    public ApiResponse<List<PriceHistoryResponse>> priceHistory(@PathVariable UUID id) {
-        Optional<UserPrincipal> principal = currentUser.optionalPrincipal();
-        return ApiResponse.ok("Price history retrieved successfully",
-                listingService.priceHistory(currentUser.id(), isAdmin(principal), id));
-    }
-
     @Operation(summary = "Create a listing (farmer)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -143,24 +132,6 @@ public class ListingController {
                                                        @Valid @RequestBody ListingModerationRequest request) {
         return ApiResponse.ok("Listing moderation recorded successfully",
                 listingService.moderate(currentUser.id(), id, request.approved(), request.note()));
-    }
-
-    @Operation(summary = "Suspend an approved listing (administrator)")
-    @PatchMapping("/{id}/suspend")
-    @PreAuthorize("hasAuthority('LISTING_MODERATE')")
-    public ApiResponse<ListingDetailResponse> suspend(@PathVariable UUID id,
-                                                      @RequestParam(required = false) String note) {
-        return ApiResponse.ok("Listing suspended successfully",
-                listingService.suspend(currentUser.id(), id, note));
-    }
-
-    @Operation(summary = "Feature or unfeature a listing (administrator)")
-    @PatchMapping("/{id}/featured")
-    @PreAuthorize("hasAuthority('LISTING_MODERATE')")
-    public ApiResponse<ListingDetailResponse> feature(@PathVariable UUID id,
-                                                      @RequestParam boolean featured) {
-        return ApiResponse.ok("Listing featured flag updated successfully",
-                listingService.feature(currentUser.id(), id, featured));
     }
 
     private boolean isAdmin(Optional<UserPrincipal> principal) {

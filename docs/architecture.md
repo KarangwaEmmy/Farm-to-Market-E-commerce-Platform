@@ -265,7 +265,8 @@ flowchart LR
     Swagger[Swagger UI] --> API
 ```
 
-`docker compose up -d` provides PostgreSQL; `mvn spring-boot:run` starts the API. Flyway applies migrations
+A locally installed PostgreSQL service provides the database (setup commands in `README.md` §4);
+`mvn spring-boot:run` starts the API. Flyway applies migrations
 before Hibernate validates the schema. The API is stateless, so multiple instances could run behind a load
 balancer (JWT + database only); no session affinity is required.
 

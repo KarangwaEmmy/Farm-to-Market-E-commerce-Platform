@@ -54,10 +54,6 @@
       "value": ""
     },
     {
-      "key": "cropId",
-      "value": ""
-    },
-    {
       "key": "farmerProfileId",
       "value": ""
     },
@@ -277,23 +273,6 @@
               "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
             }
           }
-        },
-        {
-          "name": "Forgot password",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/forgot-password",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"buyer@farmtomarket.rw\"\n}"
-            }
-          }
         }
       ]
     },
@@ -342,13 +321,6 @@
           }
         },
         {
-          "name": "Price history",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/listings/{{listingId}}/price-history"
-          }
-        },
-        {
           "name": "Category tree",
           "request": {
             "method": "GET",
@@ -386,53 +358,6 @@
                   "const body = pm.response.json();",
                   "const items = body.data && body.data.content;",
                   "if (items && items.length) { pm.collectionVariables.set('productId', items[0].id); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reference data",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/reference/units"
-          }
-        },
-        {
-          "name": "Crop reference (captures cropId)",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/reference/crops"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "const crops = body.data;",
-                  "if (crops && crops.length) { pm.collectionVariables.set('cropId', crops[0].id); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Approved farmers",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/farmers?size=10"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "const items = body.data && body.data.content;",
-                  "if (items && items.length) { pm.collectionVariables.set('farmerProfileId', items[0].id); }"
                 ]
               }
             }
@@ -600,66 +525,6 @@
               }
             ],
             "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
-          }
-        },
-        {
-          "name": "My addresses",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{buyerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/addresses"
-          }
-        },
-        {
-          "name": "Create address",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{buyerToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/addresses",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"label\": \"Shop\",\n  \"recipientName\": \"Diane Mukamana\",\n  \"phone\": \"+250788000004\",\n  \"line1\": \"KN 5 Rd, Plot 12\",\n  \"district\": \"Gasabo\",\n  \"sector\": \"Remera\",\n  \"defaultAddress\": true\n}"
-            }
-          }
-        },
-        {
-          "name": "Notifications",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{buyerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/notifications?size=10"
-          }
-        },
-        {
-          "name": "Unread notification count",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{buyerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/notifications/unread-count"
           }
         }
       ]
@@ -863,32 +728,6 @@
           }
         },
         {
-          "name": "Low stock listings",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{farmerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/inventory/low-stock"
-          }
-        },
-        {
-          "name": "Inventory movements",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{farmerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/inventory/movements?size=20"
-          }
-        },
-        {
           "name": "Farmer orders",
           "request": {
             "method": "GET",
@@ -1018,19 +857,6 @@
               "raw": "{\n  \"reason\": \"Out of stock after quality inspection\"\n}"
             }
           }
-        },
-        {
-          "name": "Farmer sales report",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{farmerToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/reports/farmer/summary"
-          }
         }
       ]
     },
@@ -1136,71 +962,6 @@
               "mode": "raw",
               "raw": "{\n  \"approved\": true,\n  \"note\": \"Quality and pricing verified\"\n}"
             }
-          }
-        },
-        {
-          "name": "Feature listing",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/listings/{{listingId}}/featured?featured=true"
-          }
-        },
-        {
-          "name": "Suspend listing",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/listings/{{listingId}}/suspend?note=Quality%20complaint%20investigation"
-          }
-        },
-        {
-          "name": "Platform summary report",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/reports/admin/summary"
-          }
-        },
-        {
-          "name": "Sales report",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/reports/admin/sales?from=2026-11-01&to=2026-11-30"
-          }
-        },
-        {
-          "name": "Audit logs",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
-            "url": "{{baseUrl}}/audit-logs?size=20"
           }
         }
       ]

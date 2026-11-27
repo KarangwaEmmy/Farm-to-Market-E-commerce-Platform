@@ -387,5 +387,5 @@ erDiagram
 2. `V2` seeds reference data only — no demo users.
 3. Demo users, farms, products, listings and one sample order are created by the application seeder when
    `app.demo-data.enabled=true` **and** the user table is empty. This keeps migrations deterministic and
-   lets graders reset with `docker compose down -v`.
+   lets graders reset by dropping and recreating the database (README §12).
 4. Timezone is UTC for all timestamp storage; API responses use ISO-8601 instants.
